@@ -1,0 +1,1074 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Temple Rush - Lost Kingdom</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  overflow: hidden;
+  background: #07100c;
+  font-family: Arial, sans-serif;
+  color: white;
+  touch-action: none;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+}
+
+canvas {
+  display: block;
+}
+
+#hud {
+  position: absolute;
+  top: 15px;
+  left: 0;
+  width: 100%;
+  padding: 0 18px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.stat {
+  background: rgba(0,0,0,.48);
+  border: 1px solid rgba(255,210,90,.4);
+  border-radius: 12px;
+  padding: 10px 15px;
+  backdrop-filter: blur(8px);
+  font-size: 13px;
+}
+
+.stat strong {
+  display: block;
+  color: #ffd66b;
+  font-size: 20px;
+  margin-top: 3px;
+}
+
+#brand {
+  position: absolute;
+  top: 105px;
+  width: 100%;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 5px;
+  color: #f9d88a;
+  opacity: .8;
+  pointer-events: none;
+}
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.75));
+  z-index: 10;
+  padding: 20px;
+}
+
+.panel {
+  width: min(400px, 100%);
+  text-align: center;
+  padding: 35px 24px;
+  border: 1px solid rgba(255,207,105,.5);
+  border-radius: 22px;
+  background: rgba(7,20,15,.88);
+  box-shadow: 0 0 45px rgba(255,174,45,.12);
+  backdrop-filter: blur(12px);
+}
+
+h1 {
+  color: #ffd36c;
+  font-size: clamp(30px, 8vw, 48px);
+  letter-spacing: 2px;
+  text-shadow: 0 0 20px #bb7c20;
+}
+
+.subtitle {
+  color: #b5c5a6;
+  margin: 12px 0 25px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+button {
+  border: 0;
+  border-radius: 12px;
+  padding: 15px 30px;
+  width: 100%;
+  color: #211607;
+  background: linear-gradient(135deg,#ffe18a,#d99a29);
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 5px 20px #a56a1b55;
+}
+
+button:active {
+  transform: scale(.96);
+}
+
+#gameover {
+  display: none;
+}
+
+#controls {
+  position: absolute;
+  bottom: 22px;
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: space-around;
+  pointer-events: none;
+  z-index: 6;
+  opacity: .8;
+}
+
+.control {
+  width: 65px;
+  height: 65px;
+  border: 1px solid #ffffff66;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  background: #071a1588;
+  pointer-events: auto;
+  user-select: none;
+}
+
+#hint {
+  position: absolute;
+  bottom: 100px;
+  width: 100%;
+  text-align: center;
+  font-size: 11px;
+  color: white;
+  opacity: .65;
+  pointer-events: none;
+}
+
+#flash {
+  position: absolute;
+  inset: 0;
+  background: #ff3333;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 8;
+}
+
+#mute {
+  position: absolute;
+  top: 75px;
+  right: 18px;
+  z-index: 7;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 18px;
+  background: #111d19cc;
+  color: white;
+  border: 1px solid #ffffff44;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game"></div>
+
+<div id="hud">
+  <div class="stat">SCORE<strong id="score">0</strong></div>
+  <div class="stat">COINS<strong id="coins">0</strong></div>
+  <div class="stat">DISTANCE<strong id="distance">0 m</strong></div>
+</div>
+
+<div id="brand">THE LOST KINGDOM</div>
+<button id="mute">🔊</button>
+<div id="flash"></div>
+
+<div id="overlay">
+  <div class="panel" id="startPanel">
+    <h1>TEMPLE RUSH</h1>
+    <div class="subtitle">
+      LOST KINGDOM<br><br>
+      An ancient treasure awaits.<br>
+      Run, jump, slide and survive!
+      <br><br>
+      ◀ ▶ Change lanes<br>
+      ▲ Jump &nbsp; ▼ Slide
+    </div>
+    <button id="start">START ADVENTURE</button>
+  </div>
+
+  <div class="panel" id="gameover">
+    <h1>GAME OVER</h1>
+    <div class="subtitle">
+      Your adventure has ended.
+      <br><br>
+      FINAL SCORE: <strong id="finalScore">0</strong>
+      <br>
+      COINS: <strong id="finalCoins">0</strong>
+      <br>
+      DISTANCE: <strong id="finalDistance">0</strong> m
+    </div>
+    <button id="restart">RUN AGAIN</button>
+  </div>
+</div>
+
+<div id="hint">SWIPE TO MOVE • AVOID THE TRAPS</div>
+
+<div id="controls">
+  <div class="control" id="left">◀</div>
+  <div class="control" id="jump">▲</div>
+  <div class="control" id="slide">▼</div>
+  <div class="control" id="right">▶</div>
+</div>
+
+<script type="module">
+
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+// GAME SETUP
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8cae9a);
+scene.fog = new THREE.FogExp2(0x8cae9a, 0.012);
+
+const camera = new THREE.PerspectiveCamera(
+  65, innerWidth / innerHeight, 0.1, 250
+);
+
+camera.position.set(0, 5, 9);
+camera.lookAt(0, 1, -7);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  powerPreference: "high-performance"
+});
+
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+document.getElementById("game").appendChild(renderer.domElement);
+
+// LIGHTING
+
+scene.add(new THREE.HemisphereLight(0xc7e8db, 0x29331d, 2));
+
+const sunlight = new THREE.DirectionalLight(0xffe2a5, 3);
+sunlight.position.set(-8, 15, 8);
+sunlight.castShadow = true;
+sunlight.shadow.mapSize.set(1024,1024);
+sunlight.shadow.camera.left = -20;
+sunlight.shadow.camera.right = 20;
+sunlight.shadow.camera.top = 20;
+sunlight.shadow.camera.bottom = -20;
+scene.add(sunlight);
+
+// MATERIALS
+
+const stone = new THREE.MeshStandardMaterial({
+  color: 0x77776a,
+  roughness: .95
+});
+
+const darkStone = new THREE.MeshStandardMaterial({
+  color: 0x343e35,
+  roughness: 1
+});
+
+const gold = new THREE.MeshStandardMaterial({
+  color: 0xffc32d,
+  metalness: .8,
+  roughness: .22,
+  emissive: 0x9b5800,
+  emissiveIntensity: .5
+});
+
+const green = new THREE.MeshStandardMaterial({
+  color: 0x174a2b,
+  roughness: 1
+});
+
+const red = new THREE.MeshStandardMaterial({
+  color: 0x9c2920,
+  roughness: .6
+});
+
+// OBJECT HELPERS
+
+function box(w,h,d,material,x,y,z,parent=scene) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(w,h,d),
+    material
+  );
+
+  mesh.position.set(x,y,z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+function sphere(radius,material,x,y,z,parent=scene) {
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(radius,12,10),
+    material
+  );
+
+  mesh.position.set(x,y,z);
+  mesh.castShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+// GROUND
+
+box(200,.4,200,green,0,-.4,-60);
+
+const road = new THREE.Mesh(
+  new THREE.PlaneGeometry(9,200),
+  new THREE.MeshStandardMaterial({
+    color: 0x756b55,
+    roughness: 1
+  })
+);
+
+road.rotation.x = -Math.PI/2;
+road.position.set(0,-.17,-60);
+road.receiveShadow = true;
+scene.add(road);
+
+for(let i=0;i<2;i++){
+  const line = new THREE.Mesh(
+    new THREE.PlaneGeometry(.07,200),
+    new THREE.MeshBasicMaterial({
+      color: 0xc8a66b,
+      transparent: true,
+      opacity: .35
+    })
+  );
+
+  line.rotation.x=-Math.PI/2;
+  line.position.set(i===0?-1.5:1.5,-.155,-60);
+  scene.add(line);
+}
+
+// JUNGLE DECORATION
+
+const decorations = [];
+
+function createTree(x,z) {
+  const group = new THREE.Group();
+
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(.16,.28,3,7),
+    new THREE.MeshStandardMaterial({color:0x553a24})
+  );
+
+  trunk.position.y=1.5;
+  group.add(trunk);
+
+  for(let i=0;i<3;i++){
+    const leaves = new THREE.Mesh(
+      new THREE.ConeGeometry(1.2-i*.15,2,7),
+      green
+    );
+
+    leaves.position.y=2.6+i*.7;
+    group.add(leaves);
+  }
+
+  group.position.set(x,0,z);
+  scene.add(group);
+  decorations.push(group);
+}
+
+for(let i=0;i<50;i++){
+  createTree(
+    Math.random()<.5?-8-Math.random()*7:8+Math.random()*7,
+    -Math.random()*120
+  );
+}
+
+// TEMPLE PILLARS
+
+function createPillar(parent,x,z) {
+  box(.65,5,.65,stone,x,2.5,z,parent);
+  box(1.1,.4,1.1,darkStone,x,5,z,parent);
+  box(.9,.25,.9,gold,x,5.35,z,parent);
+}
+
+// PLAYER
+
+const player = new THREE.Group();
+scene.add(player);
+
+const body = new THREE.Group();
+player.add(body);
+
+const skin = new THREE.MeshStandardMaterial({
+  color:0xd49a65,
+  roughness:.8
+});
+
+const clothes = new THREE.MeshStandardMaterial({
+  color:0x263d38,
+  roughness:.8
+});
+
+const boots = new THREE.MeshStandardMaterial({
+  color:0x40251a
+});
+
+const head = sphere(.3,skin,0,1.8,0,body);
+head.scale.set(.85,1.05,.85);
+
+const torso = box(.65,.9,.35,clothes,0,1.05,0,body);
+
+const armL = box(.19,.7,.2,skin,-.46,1.1,0,body);
+const armR = box(.19,.7,.2,skin,.46,1.1,0,body);
+
+const legL = box(.23,.65,.26,clothes,-.19,.43,0,body);
+const legR = box(.23,.65,.26,clothes,.19,.43,0,body);
+
+const bootL = box(.25,.2,.4,boots,-.19,.1,-.06,body);
+const bootR = box(.25,.2,.4,boots,.19,.1,-.06,body);
+
+player.position.set(0,0,0);
+
+// PARTICLES
+
+const particles = [];
+
+function burst(x,y,z,color,count=12) {
+  for(let i=0;i<count;i++){
+    const p = new THREE.Mesh(
+      new THREE.SphereGeometry(.045,5,5),
+      new THREE.MeshBasicMaterial({color})
+    );
+
+    p.position.set(x,y,z);
+
+    p.userData.velocity = new THREE.Vector3(
+      (Math.random()-.5)*4,
+      Math.random()*4,
+      (Math.random()-.5)*3
+    );
+
+    p.userData.life = .7+Math.random()*.5;
+
+    scene.add(p);
+    particles.push(p);
+  }
+}
+
+// COINS
+
+function createCoin(parent,x,z) {
+  const coin = new THREE.Mesh(
+    new THREE.CylinderGeometry(.32,.32,.09,16),
+    gold
+  );
+
+  // EDIT 1: Coins face the camera
+  coin.rotation.x = Math.PI/2;
+
+  coin.position.set(x,.9,z);
+  coin.castShadow=true;
+  parent.add(coin);
+
+  return coin;
+}
+
+// OBSTACLES
+
+function createObstacle(parent,lane,z,type) {
+  const group = new THREE.Group();
+
+  if(type==="block"){
+    box(1.25,1.1,.9,red,0,.55,0,group);
+    box(1.3,.15,1,stone,0,1.15,0,group);
+  }
+
+  if(type==="barrier"){
+    box(1.6,.25,.3,red,0,1.15,0,group);
+    box(.16,1.5,.3,stone,-.68,.7,0,group);
+    box(.16,1.5,.3,stone,.68,.7,0,group);
+  }
+
+  if(type==="rock"){
+    const rock=sphere(.65,stone,0,.45,0,group);
+    rock.scale.set(1.3,.75,1);
+  }
+
+  group.position.set(lane*2.2,0,z);
+  parent.add(group);
+
+  return group;
+}
+
+// ENDLESS WORLD
+
+const chunks=[];
+const lanes=[-1,0,1];
+const chunkObjects=[];
+const chunkCoins=[];
+
+function makeChunk(z) {
+  const group=new THREE.Group();
+  group.position.z=z;
+  scene.add(group);
+
+  box(9,.3,30,stone,0,-.25,-15,group);
+
+  for(const side of [-1,1]){
+    createPillar(group,side*5,-12);
+    box(2,.35,30,darkStone,side*5,-.15,-15,group);
+  }
+
+  const usedLanes=[];
+  const obstacleCount=1+Math.floor(Math.random()*2);
+
+  for(let i=0;i<obstacleCount;i++){
+    const lane=lanes[Math.floor(Math.random()*3)];
+
+    if(usedLanes.includes(lane)) continue;
+    usedLanes.push(lane);
+
+    const types=["block","barrier","rock"];
+    const type=types[Math.floor(Math.random()*types.length)];
+
+    const obstacle=createObstacle(group,lane,-9-i*9,type);
+
+    chunkObjects.push({
+      mesh:obstacle,lane,z:-9-i*9,type,
+      collected:false,chunk:group
+    });
+  }
+
+  for(let row=0;row<3;row++){
+    const lane=lanes[Math.floor(Math.random()*3)];
+
+    for(let j=0;j<4;j++){
+      const z=-4-row*7-j*.9;
+      const coin=createCoin(group,lane*2.2,z);
+
+      chunkCoins.push({
+        mesh:coin,lane,z,chunk:group,collected:false
+      });
+    }
+  }
+
+  chunks.push(group);
+}
+
+for(let i=0;i<5;i++){
+  makeChunk(-i*30);
+}
+
+// AUDIO
+
+let audioContext=null;
+let muted=false;
+
+function initAudio() {
+  if(!audioContext){
+    audioContext=new (
+      window.AudioContext ||
+      window.webkitAudioContext
+    )();
+  }
+
+  if(audioContext.state==="suspended"){
+    audioContext.resume();
+  }
+}
+
+function tone(freq,duration,type="sine",volume=.12) {
+  if(muted || !audioContext)return;
+
+  const osc=audioContext.createOscillator();
+  const gain=audioContext.createGain();
+
+  osc.type=type;
+  osc.frequency.setValueAtTime(freq,audioContext.currentTime);
+
+  gain.gain.setValueAtTime(volume,audioContext.currentTime);
+  gain.gain.exponentialRampToValueAtTime(
+    .001,audioContext.currentTime+duration
+  );
+
+  osc.connect(gain);
+  gain.connect(audioContext.destination);
+
+  osc.start();
+  osc.stop(audioContext.currentTime+duration);
+}
+
+function soundCoin(){
+  tone(880,.12,"sine",.09);
+  setTimeout(()=>tone(1320,.16,"sine",.07),60);
+}
+
+function soundJump(){
+  tone(260,.2,"triangle",.1);
+  setTimeout(()=>tone(420,.18,"triangle",.07),70);
+}
+
+function soundCrash(){
+  tone(110,.4,"sawtooth",.12);
+  tone(65,.5,"square",.06);
+}
+
+function soundSlide(){
+  tone(180,.18,"triangle",.06);
+}
+
+// GAME STATE
+
+let running=false;
+let gameOver=false;
+
+let lane=0;
+let targetX=0;
+
+let speed=17;
+let score=0;
+let coins=0;
+let distance=0;
+
+let jumpVelocity=0;
+let jumping=false;
+let sliding=false;
+let slideTimer=0;
+let elapsed=0;
+
+const clock=new THREE.Clock();
+
+const scoreEl=document.getElementById("score");
+const coinsEl=document.getElementById("coins");
+const distanceEl=document.getElementById("distance");
+
+// RESET
+
+function resetGame() {
+  lane=0;
+  targetX=0;
+  player.position.set(0,0,0);
+
+  jumpVelocity=0;
+  jumping=false;
+  sliding=false;
+  slideTimer=0;
+
+  speed=17;
+  score=0;
+  coins=0;
+  distance=0;
+  elapsed=0;
+
+  player.scale.set(1,1,1);
+  body.position.y=0;
+  body.rotation.set(0,0,0);
+
+  chunkObjects.forEach(o=>o.mesh.parent.remove(o.mesh));
+  chunkCoins.forEach(c=>c.mesh.parent.remove(c.mesh));
+
+  chunkObjects.length=0;
+  chunkCoins.length=0;
+
+  chunks.forEach(c=>scene.remove(c));
+  chunks.length=0;
+
+  for(let i=0;i<5;i++){
+    makeChunk(-i*30);
+  }
+
+  scoreEl.textContent="0";
+  coinsEl.textContent="0";
+  distanceEl.textContent="0 m";
+}
+
+// MOVEMENT
+
+function moveLeft(){
+  if(!running)return;
+  lane=Math.max(-1,lane-1);
+}
+
+function moveRight(){
+  if(!running)return;
+  lane=Math.min(1,lane+1);
+}
+
+function jump(){
+  if(!running || jumping || sliding)return;
+
+  jumping=true;
+  jumpVelocity=9;
+  soundJump();
+}
+
+function slide(){
+  if(!running || jumping || sliding)return;
+
+  sliding=true;
+  slideTimer=.75;
+  soundSlide();
+}
+
+// COLLISIONS
+
+function crash(){
+  if(!running)return;
+
+  running=false;
+  gameOver=true;
+
+  document.getElementById("flash").style.opacity=".35";
+
+  setTimeout(()=>{
+    document.getElementById("flash").style.opacity="0";
+  },130);
+
+  soundCrash();
+  burst(player.position.x,.8,0,0xff5533,25);
+
+  document.getElementById("finalScore").textContent=score;
+  document.getElementById("finalCoins").textContent=coins;
+  document.getElementById("finalDistance").textContent=Math.floor(distance);
+
+  document.getElementById("overlay").style.display="flex";
+  document.getElementById("startPanel").style.display="none";
+  document.getElementById("gameover").style.display="block";
+}
+
+function updateCollisions(){
+  for(const o of chunkObjects){
+    if(o.collected)continue;
+
+    const worldZ=o.chunk.position.z+o.z;
+
+    if(
+      Math.abs(worldZ)<.75 &&
+      Math.abs(player.position.x-o.lane*2.2)<1.05
+    ){
+      const safeJump=jumping && player.position.y>.75;
+      const safeSlide=sliding && o.type==="barrier";
+
+      if(!safeJump && !safeSlide){
+        crash();
+        return;
+      }
+
+      o.collected=true;
+      o.mesh.visible=false;
+    }
+  }
+
+  for(const c of chunkCoins){
+    if(c.collected)continue;
+
+    const worldZ=c.chunk.position.z+c.z;
+
+    if(
+      Math.abs(worldZ)<1.1 &&
+      Math.abs(player.position.x-c.lane*2.2)<1.1
+    ){
+      c.collected=true;
+      c.mesh.visible=false;
+
+      coins++;
+      score+=50;
+      soundCoin();
+
+      const pos=c.mesh.getWorldPosition(new THREE.Vector3());
+
+      burst(pos.x,1,pos.z,0xffd43b,7);
+    }
+  }
+}
+
+// ANIMATION LOOP
+
+function animate(){
+  requestAnimationFrame(animate);
+
+  const dt=Math.min(clock.getDelta(),.04);
+  const t=clock.elapsedTime;
+
+  chunkCoins.forEach(c=>{
+    if(!c.collected && c.mesh.visible){
+      c.mesh.rotation.y+=dt*3;
+    }
+  });
+
+  decorations.forEach((d,i)=>{
+    d.rotation.z=Math.sin(t*.5+i)*.025;
+  });
+
+  if(running){
+
+    elapsed+=dt;
+    speed=Math.min(17+elapsed*.22,32);
+
+    distance+=speed*dt*.65;
+    score+=Math.floor(speed*dt);
+
+    // Smooth lane movement
+    targetX=lane*2.2;
+    player.position.x+=(targetX-player.position.x)*Math.min(1,dt*13);
+
+    // Jump physics
+    if(jumping){
+      player.position.y+=jumpVelocity*dt;
+      jumpVelocity-=23*dt;
+
+      if(player.position.y<=0){
+        player.position.y=0;
+        jumping=false;
+        jumpVelocity=0;
+        burst(player.position.x,.1,0,0xc5b58c,6);
+      }
+    }
+
+    // Sliding
+    if(sliding){
+      slideTimer-=dt;
+      player.scale.y=.52;
+      body.rotation.x=.35;
+
+      if(slideTimer<=0){
+        sliding=false;
+        player.scale.y=1;
+        body.rotation.x=0;
+      }
+    }
+
+    // Running animation
+    if(!jumping && !sliding){
+      const run=Math.sin(t*speed*.55);
+
+      legL.rotation.x=run*.85;
+      legR.rotation.x=-run*.85;
+
+      armL.rotation.x=-run*.75;
+      armR.rotation.x=run*.75;
+
+      body.position.y=Math.abs(run)*.07;
+    }else{
+      legL.rotation.x=0;
+      legR.rotation.x=0;
+    }
+
+    // Move temple chunks
+    chunks.forEach(c=>{
+      c.position.z+=speed*dt;
+    });
+
+    // Recycle temple chunks
+    chunks.forEach(c=>{
+      if(c.position.z>35){
+        c.position.z-=150;
+
+        chunkObjects.forEach(o=>{
+          if(o.chunk===c){
+            c.remove(o.mesh);
+            o.collected=true;
+          }
+        });
+
+        chunkCoins.forEach(coin=>{
+          if(coin.chunk===c){
+            c.remove(coin.mesh);
+            coin.collected=true;
+          }
+        });
+
+        const usedLanes=[];
+        const count=1+Math.floor(Math.random()*2);
+
+        for(let i=0;i<count;i++){
+          const ln=lanes[Math.floor(Math.random()*3)];
+
+          if(usedLanes.includes(ln))continue;
+          usedLanes.push(ln);
+
+          const types=["block","barrier","rock"];
+          const type=types[Math.floor(Math.random()*3)];
+          const z=-9-i*9;
+
+          const mesh=createObstacle(c,ln,z,type);
+
+          chunkObjects.push({
+            mesh,lane:ln,z,type,collected:false,chunk:c
+          });
+        }
+
+        for(let row=0;row<3;row++){
+          const ln=lanes[Math.floor(Math.random()*3)];
+
+          for(let j=0;j<4;j++){
+            const z=-4-row*7-j*.9;
+            const mesh=createCoin(c,ln*2.2,z);
+
+            chunkCoins.push({
+              mesh,lane:ln,z,chunk:c,collected:false
+            });
+          }
+        }
+      }
+    });
+
+    // EDIT 2: Move and recycle jungle trees
+    decorations.forEach(d=>{
+      d.position.z += speed * dt;
+
+      if(d.position.z > 20){
+        d.position.z -= 120;
+      }
+    });
+
+    updateCollisions();
+
+    // Camera
+    camera.position.x+=(player.position.x*.35-camera.position.x)*dt*4;
+    camera.position.y=5+player.position.y*.2;
+    camera.lookAt(player.position.x*.25,1.1,-6);
+
+    // HUD
+    scoreEl.textContent=score;
+    coinsEl.textContent=coins;
+    distanceEl.textContent=Math.floor(distance)+" m";
+  }
+
+  // Particles
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+
+    p.position.addScaledVector(p.userData.velocity,dt);
+    p.userData.velocity.y-=9*dt;
+    p.userData.life-=dt;
+
+    p.material.transparent=true;
+    p.material.opacity=Math.max(0,p.userData.life);
+
+    if(p.userData.life<=0){
+      scene.remove(p);
+      p.geometry.dispose();
+      p.material.dispose();
+      particles.splice(i,1);
+    }
+  }
+
+  renderer.render(scene,camera);
+}
+
+// START / RESTART
+
+function startGame(){
+  initAudio();
+  resetGame();
+
+  running=true;
+  gameOver=false;
+
+  document.getElementById("overlay").style.display="none";
+  document.getElementById("startPanel").style.display="block";
+  document.getElementById("gameover").style.display="none";
+
+  clock.getDelta();
+}
+
+document.getElementById("start").onclick=startGame;
+document.getElementById("restart").onclick=startGame;
+
+// KEYBOARD
+
+window.addEventListener("keydown",e=>{
+  if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"," "].includes(e.key)){
+    e.preventDefault();
+  }
+
+  if(e.key==="ArrowLeft" || e.key==="a")moveLeft();
+  if(e.key==="ArrowRight" || e.key==="d")moveRight();
+  if(e.key==="ArrowUp" || e.key==="w" || e.key===" ")jump();
+  if(e.key==="ArrowDown" || e.key==="s")slide();
+});
+
+// TOUCH
+
+let touchStartX=0;
+let touchStartY=0;
+
+renderer.domElement.addEventListener("touchstart",e=>{
+  touchStartX=e.changedTouches[0].clientX;
+  touchStartY=e.changedTouches[0].clientY;
+},{passive:true});
+
+renderer.domElement.addEventListener("touchend",e=>{
+  if(!running)return;
+
+  const dx=e.changedTouches[0].clientX-touchStartX;
+  const dy=e.changedTouches[0].clientY-touchStartY;
+
+  if(Math.max(Math.abs(dx),Math.abs(dy))<25)return;
+
+  if(Math.abs(dx)>Math.abs(dy)){
+    dx>0?moveRight():moveLeft();
+  }else{
+    dy<0?jump():slide();
+  }
+},{passive:true});
+
+// BUTTONS
+
+document.getElementById("left").onclick=moveLeft;
+document.getElementById("right").onclick=moveRight;
+document.getElementById("jump").onclick=jump;
+document.getElementById("slide").onclick=slide;
+
+document.getElementById("mute").onclick=()=>{
+  muted=!muted;
+  document.getElementById("mute").textContent=muted?"🔇":"🔊";
+};
+
+// RESIZE
+
+window.addEventListener("resize",()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+});
+
+animate();
+
+</script>
+</body>
+</html>
